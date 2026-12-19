@@ -1,0 +1,111 @@
+# GTA VI research notes (story mode, build 1.0.2.1)
+
+Findings from making the Two-Car Garages, Street Names and More Photos mods. All on the Xbox Series build 1.0.2.1
+(game build 1794606036) as it runs on PC under larp and its forks (VODKA, larp-more-better). Addresses are virtual
+addresses in `game_scarlett_master.exe` (image base 0x140000000; under larp the image is mapped elsewhere, so use
+the offsets from the base). Each finding says how it's known: **tested in game**, **seen in the code or files**, or a
+*guess*. Corrections and additions are welcome (issues or pull requests).
+
+The mods these came from: [Two-Car Garages](https://github.com/DarthPotato/two-car-garages) (released); Street Names
+and More Photos (test builds, not released yet).
+
+Tools: [vicerpf](https://github.com/0x000NULL/vicerpf) 0.5.0 (archives, PSIN to XML, text tables, script
+listings, full-text search), [ViceHook](https://github.com/0x000NULL/vicehook) (plugins), MSVC `dumpbin /disasm`.
+
+## Street names
+
+**Tested in game.** How to get the name of the street at any spot:
+
+1. `PATHFIND::GET_STREET_NAME_AT_COORD(Vector3 pos, Any* street, Any* crossing)` (0x4B3E1B3FD14BEF8D) writes two
+   32-bit codes into the two buffers: the street, and at a junction the crossing street. Off the road both are 0;
+   at a junction the game may give only the crossing.
+2. A code is the joaat of a road's key in `common.rpf/data/levels/americas/locationnamelookups.meta`, under
+   `<RoadNames>`: for example `<Item key="CustomEntity19_2030"><Name>STREET_SHOREDRIVE_NAME</Name></Item>`, so
+   joaat("CustomEntity19_2030") is Shore Drive's code. 409 roads; every one of them has a text.
+3. The road's `<Name>` is a text key: joaat(`STREET_SHOREDRIVE_NAME`) is its label in the text tables
+   (`global.zldbmt`, in each language's `data.rpf/data/lang/<language>_final.rpf`).
+
+The codes are **not** text labels themselves, and none of them is in the usual name lists, so a map marker named with
+the raw code shows nothing. Named with the road's text key, a marker shows the street name on the pause map (ViceHook
+`mapMarkerName(id, joaat(text key))`). The same file has `<LocationNames>`, `<InteriorNames>` and `<RiverNames>`.
+
+There is no native that turns a text label into text, so a plugin that draws the name itself needs a table; ours is
+built from the player's own game files (`streetnames/tools/make_table.py`: the `.meta` above plus
+`vicerpf lang export`).
+
+## Photo limit (32 per character)
+
+**Seen in the code:** the three checks below. **Tested in game:** with checks 1 and 2 raised, the game saves photos
+past 32 (one character went to 35), but still says the storage is full, because of check 3. **Being tested:** check 3.
+
+- Every saved photo is an 8-byte entry `{u32 id, u32 owner, ...}` of one list of **128** (`0x1478CCE70`, count at
+  `0x1478CDB80`), shared by both characters; it is cleared with a 0x400-byte memset (0x1428BE6D0) and loaded from a
+  128-entry block (0x142885C30). On disk each photo is a file in the layer's `storage` folder (`GA411_<id>` /
+  `GA412_<id>`, 318,580 bytes, plus `GA811_` / `GA812_` copies of 213,724 bytes).
+- `_GET_CURRENT_NUMBER_OF_LOCAL_PHOTOS` (0x84E2FFF3873A9475), handler 0x143C092F0, counts the current character's
+  entries (0x1428C0B10 -> 0x1428BDE10).
+- **Check 1**, 0x1428C0AE6, in the function that hands out a new photo (0x1428C0AB0): `cmp eax,1Fh / ja` after the
+  count: more than 31, no new photo. Pattern `31 c9 31 f6 e8 ?? ?? ?? ?? 89 c1 e8 ?? ?? ?? ?? 83 f8 1f 77 ??`.
+- **Check 2**, 0x1428BD983, in the free-slot search (0x1428BD910): after `cmp eax,80h / je` (list full), counts the
+  character's entries and refuses at exactly `cmp r9d,20h`. Pattern
+  `3d 80 00 00 00 74 ?? 31 d2 4c 8d 05 ?? ?? ?? ?? 45 31 c9 45 31 d2 41 39 4c d0 04 41 0f 94 c2 48 ff c2 45 01 d1 48 39 d0 75 ?? 41 83 f9 20 75 ??`.
+- **Check 3**, the maximum the scripts use: native 0x199A58B6202B1C44 (unnamed), handler 0x143C0B9E0, returns a fixed
+  32: `mov qword ptr [rax],20h` at 0x143C0BA05. The `gamemodes` script (and `shared`, `saharadelivery`, `visitcow`,
+  `gamemodes.story000`) compares the count with it and shows "Maximum photo storage capacity reached. The next photo
+  taken will overwrite your last photo" (label 0xD71871FC). Pattern
+  `48 8b 46 08 48 89 f9 48 c7 00 20 00 00 00 48 83 c4 28 5f 5e e9` (the `20` at +10).
+- Raising all three to 64 keeps both characters inside the 128-entry list; the list-full check stays.
+- The gallery's storage bar reads `UiGallery._storageCurrentValue`, `_storageTotal` and `_storageFull`
+  (`data.rpf/data/ui/ui_content.rpf/phone/app_gallery/controls/gallery_app_storage_bar.zmt`).
+
+Tip that found check 3: in vicerpf's script listings a native call reads `native native_<handler RVA>`, and text
+labels are pushed as `push.i32 <signed decimal>`, so grepping the listings for a label's decimal value finds the
+script that shows it, and the natives it calls just before.
+
+## Criminal Profile (temperament)
+
+**Seen in the code and files** (traced with the help of OpenAI's Codex; the key parts checked again against the
+game); **not tested in game yet**. Builds on Kerosene's
+[temperament notes](https://github.com/ACDevkit/Kerosene/blob/main/research/temperament/NOTES.md): the score is a
+float at `+0x144` of each character's temperament object, clamped to [-100, +10], with tiers at -71 / -41 / -11
+(Psycho, Violent, Hardened, Professional), and natives to read and set it.
+
+- The game's own name is **temperament** (joaat `0xB3D8D3F0`; text keys `BLIP_EMOJI_TEMPERAMENT_01` psycho to `_04`
+  professional, and `_IRREDEEMABLE`).
+- **The scores** are in the *story* tuning file
+  `pack/story000/story000.rpf/levels/americas/script_data.rpf/temperamenttuning.zmt` (60,960 bytes, 563 events),
+  not the 7,040-byte `data.rpf/data/tune/temperamenttuning.zmt`. Each event record starts `{u32 event id, f32 weight,
+  i32, i32, u32 ticker label, flags}`, in a 64-bucket map after a `DEFAULT` entry. Examples: `0xCE04A112` +1.0 with
+  the "Non-Lethal" ticker (`0x69E37F77`, at +0x168C); knockout penalties `0x7F73652E` -0.5 (+0x24D4) and
+  `0x295CE3AE` -2.0 (+0x1F9C); rider penalties `0x6B619C0B` -2.0 (+0x7850), `0x974E9ADD` -1.0 (+0x72A8),
+  `0x18947A2C` -2.0 (+0x70F4).
+- **Scripts submit the events**: native `0x708516B9C4A33070 (int character, int event, Entity victim)` (unnamed in
+  ViceHook's list; 146 calls in `gamemodes.story000`). Handler 0x1444FC1C0 -> 0x14451CE00
+  (`56 57 48 83 ec 28 4c 89 c6 89 d7 89 54 24 24`; ECX character, EDX event, R8 the victim) -> 0x1428493D0, which looks
+  the event up (falling back to `DEFAULT`), adjusts the weight and adds it to the character's score at `+0x144`
+  (0x142848A55).
+- **Riders**: in `gamemodes.story000` at 0x2DA4F9..0x2DA5BC the script gets the victim's vehicle model and compares it
+  with `eboost` (name64 0x8EA8FC103C513F9A) and `mobilityscooter` (0x3CBD42C50F146E14) before submitting its own
+  penalty: hitting e-bike and mobility-scooter riders has dedicated events. Bicycles, motorcycles and e-scooters:
+  being traced.
+- **Knockouts**: the script tests `WAS_PED_KNOCKED_OUT` and submits `0x7F73652E` or `0x295CE3AE` (and other events
+  in melee handling) depending on the victim's class (civilian, gang, law, criminal; fleeing, cowering). *Which*
+  branch a knocked-out witness who is calling the police takes is not worked out yet.
+- Two ways to exempt events: a data change (set those events' weights to 0 in the story tuning file, which applies to
+  every case of that event), or a ViceHook detour at 0x14451CE00 that drops chosen events only for chosen victims (a
+  witness who is reporting, a rider). *Plan, not built.*
+
+## Jason's House (Chapter 1 safehouse)
+
+**Seen in the files.** Key Lento, interiors `KY35_HSE_1_GFA_BESPOKE` and `KY35_LOK_1_BESPOKE` (about -2351.6, -5522.8,
+8.4). The attack (mission script `billionairehouseattack`) leaves separate map pieces: `ky_35_ky_35_playerhouse_aftermath`,
+`billionaire_house_fire`, `policetape`, repair stages for the roof, slats and steps (`ky_metadata.rpf` under
+`levels.rpf/levels/americas/map/environment/island_01/tr_tropics/tr_kyl/`), burnt interior and minimap versions
+(`ky35_hse_1_gfa_bespoke_burnt_a/b`), and audio map swaps (`ky35_playerhouse_aftermath_occ_region_*`). Which of
+them the story turns on is not known yet.
+
+## License
+
+These notes: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (share and adapt, with credit). Game names,
+hashes and addresses are facts about the game; GTA VI belongs to Rockstar Games, and this project isn't affiliated
+with Rockstar Games or Take-Two.
