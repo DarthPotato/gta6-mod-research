@@ -40,8 +40,10 @@ built from the player's own game files (`streetnames/tools/make_table.py`: the `
 **Seen in the code:** the checks below. **Tested in game:** with checks 1-3 raised to 64 the game saves photos past 32
 (one character went to 41), but the gallery and camera still show only 32: see check 4.
 
-- Every saved photo is an 8-byte entry `{u32 id, u32 owner, ...}` of one list of **128** (`0x1478CCE70`, count at
-  `0x1478CDB80`), shared by both characters; it is cleared with a 0x400-byte memset (0x1428BE6D0) and loaded from a
+- The photo list is 128 rows of `{u32 id, u32 tag}` (`0x1478CCE70`, count at `0x1478CDB80`), shared by both
+  characters. **Each photo is two rows**: tag `0x8NN` (the 536x536 picture) and `0x4NN` (960x536), NN = `11`/`12` per
+  character, so 128 rows are 64 photos, 32 per character. It's saved **in each story save slot** (JSAV entry
+  `0x996EC08E`, rows `{"$0xf4e53011": id, "$0x475340b7": tag}`, the `0x8NN` row first, packed). The list it is cleared with a 0x400-byte memset (0x1428BE6D0) and loaded from a
   128-entry block (0x142885C30). On disk each photo is a file in the layer's `storage` folder (`GA411_<id>` /
   `GA412_<id>`, 318,580 bytes, plus `GA811_` / `GA812_` copies of 213,724 bytes).
 - `_GET_CURRENT_NUMBER_OF_LOCAL_PHOTOS` (0x84E2FFF3873A9475), handler 0x143C092F0, counts the current character's
@@ -63,6 +65,9 @@ built from the player's own game files (`streetnames/tools/make_table.py`: the `
   places, much of it written out once per slot. **So the phone can't show more than 32 photos per character**; past
   that, photos are saved on disk but can't be seen. **Tested in game.**
 - Raising checks 1-3 to 64 keeps both characters inside the 128-entry list; the list-full check stays.
+- **Albums instead:** with the game closed, swapping a character's rows in every save slot's list (rebuilt with the
+  GTA VI save editor's core) and moving the matching file pairs in and out of `storage` (keeping the rest outside it:
+  near 255 files the game may delete unlisted ones) works on copies of real saves. Shown in game: being tested.
 - The gallery's storage bar reads `UiGallery._storageCurrentValue`, `_storageTotal` and `_storageFull`
   (`data.rpf/data/ui/ui_content.rpf/phone/app_gallery/controls/gallery_app_storage_bar.zmt`).
 
