@@ -6,8 +6,10 @@ addresses in `game_scarlett_master.exe` (image base 0x140000000; under larp the 
 the offsets from the base). Each finding says how it's known: **tested in game**, **seen in the code or files**, or a
 *guess*. Corrections and additions are welcome (issues or pull requests).
 
-The mods these came from: [Two-Car Garages](https://github.com/DarthPotato/two-car-garages) (released); Street Names
-and More Photos (test builds, not released yet).
+The mods these came from: [Two-Car Garages](https://github.com/DarthPotato/two-car-garages) (released), and the
+ViceHook plugins [Fair Profile](https://github.com/DarthPotato/fair-profile),
+[Street Names](https://github.com/DarthPotato/street-names) and [More Photos](https://github.com/DarthPotato/more-photos)
+(test builds).
 
 Tools: [vicerpf](https://github.com/0x000NULL/vicerpf) 0.5.0 (archives, PSIN to XML, text tables, script
 listings, full-text search), [ViceHook](https://github.com/0x000NULL/vicehook) (plugins), MSVC `dumpbin /disasm`.
