@@ -37,8 +37,8 @@ built from the player's own game files (`streetnames/tools/make_table.py`: the `
 
 ## Photo limit (32 per character)
 
-**Seen in the code:** the three checks below. **Tested in game:** with checks 1 and 2 raised, the game saves photos
-past 32 (one character went to 35), but still says the storage is full, because of check 3. **Being tested:** check 3.
+**Seen in the code:** the checks below. **Tested in game:** with checks 1-3 raised to 64 the game saves photos past 32
+(one character went to 41), but the gallery and camera still show only 32: see check 4.
 
 - Every saved photo is an 8-byte entry `{u32 id, u32 owner, ...}` of one list of **128** (`0x1478CCE70`, count at
   `0x1478CDB80`), shared by both characters; it is cleared with a 0x400-byte memset (0x1428BE6D0) and loaded from a
@@ -56,7 +56,13 @@ past 32 (one character went to 35), but still says the storage is full, because 
   `gamemodes.story000`) compares the count with it and shows "Maximum photo storage capacity reached. The next photo
   taken will overwrite your last photo" (label 0xD71871FC). Pattern
   `48 8b 46 08 48 89 f9 48 c7 00 20 00 00 00 48 83 c4 28 5f 5e e9` (the `20` at +10).
-- Raising all three to 64 keeps both characters inside the 128-entry list; the list-full check stays.
+- **Check 4**, the gallery's list: `0x1428C0D30` (native `0xFBD63755D7BFF6D3`) makes the current character's photo
+  list with room for exactly 32 (`mov edx,20h` at 0x1428C0D66). Raised to 64, the gallery's storage bar counts to 64,
+  but it still shows 32: the list only takes photos that are *loaded* (`0x1428BDF90`), and the game keeps loaded
+  photos in a fixed table of **32 slots** (`0x1478CE560`, 12 bytes each; searched at `0x1428BF600`), used in over 160
+  places, much of it written out once per slot. **So the phone can't show more than 32 photos per character**; past
+  that, photos are saved on disk but can't be seen. **Tested in game.**
+- Raising checks 1-3 to 64 keeps both characters inside the 128-entry list; the list-full check stays.
 - The gallery's storage bar reads `UiGallery._storageCurrentValue`, `_storageTotal` and `_storageFull`
   (`data.rpf/data/ui/ui_content.rpf/phone/app_gallery/controls/gallery_app_storage_bar.zmt`).
 
