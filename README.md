@@ -67,7 +67,12 @@ built from the player's own game files (`streetnames/tools/make_table.py`: the `
 - Raising checks 1-3 to 64 keeps both characters inside the 128-entry list; the list-full check stays.
 - **Albums instead:** with the game closed, swapping a character's rows in every save slot's list (rebuilt with the
   GTA VI save editor's core) and moving the matching file pairs in and out of `storage` (keeping the rest outside it:
-  near 255 files the game may delete unlisted ones) works on copies of real saves. Shown in game: being tested.
+  near 255 files the game may delete unlisted ones) works: the album showed in the gallery in game.
+- **In game, at save load:** the list's persistence object has a vtable at `0x1462FBD30`: entry +1 the export adapter
+  `0x142885C00` (`add rcx,8; jmp 0x142885C90`), entry +2 the import adapter `0x142885C10` (`add rcx,8; jmp
+  0x142885C30`); the block at rcx+8 is the 128 rows plus a u32 at +0x400. A plugin that swaps entry +2 (a pointer
+  write) can rewrite the rows as a save loads; tested on a copy of real saves: the import came through it at save load
+  (before plugin scripts start: install it when the plugin loads), and the next autosave saved the swapped list.
 - The gallery's storage bar reads `UiGallery._storageCurrentValue`, `_storageTotal` and `_storageFull`
   (`data.rpf/data/ui/ui_content.rpf/phone/app_gallery/controls/gallery_app_storage_bar.zmt`).
 
