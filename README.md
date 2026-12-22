@@ -35,6 +35,44 @@ There is no native that turns a text label into text, so a plugin that draws the
 built from the player's own game files (`streetnames/tools/make_table.py`: the `.meta` above plus
 `vicerpf lang export`).
 
+## Car stickers
+
+**Tested in game** (2026-12-22, VODKA 0.9.0-rc.1, on three spawned cars: banshee, buffalo, sultan). The mod shop's
+stickers are ordinary vehicle parts: a car has named slots and each holds one part. Natives, names from VISE's table:
+
+| Native | Hash | Arguments |
+|---|---|---|
+| `_ADD_MOD_ITEM_TO_VEHICLE` | 0xF8D9720AB9633C40 | vehicle, part |
+| `_REMOVE_MOD_ITEM_FROM_VEHICLE` | 0xBAF45734DD937C4E | vehicle, part (not called in our test) |
+| `_GET_CURRENT_MOD_ITEM_IN_SLOT_ON_VEHICLE` | 0x5F92584040AFFA8B | vehicle, slot; returns the part, or 0 |
+
+ViceHook's `getVehicleParts`, `addVehiclePart` and `removeVehiclePart` cover the same. A new part replaces the one in
+its slot, and shows on the car.
+
+The slots and parts are in `packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf/_common/`, in
+`modshop_styling_sticker_recipes.zmt` and `sticker_packs_recipes.zmt` (`<slot>`, and the part in `_0x8E6612BF`).
+356 slot and part pairs in 13 slots. We tried up to 12 a slot, 95 in all; 87 went on, the same ones on all three cars:
+
+| Slot | Parts in the files | Tried | Went on |
+|---|---|---|---|
+| 0x574AC2CD | 124 | 12 | 4 |
+| 0xAE6293FD | 106 | 12 | 12 |
+| 0x0E13A5CB | 35 | 12 | 12 |
+| 0x1E262ED5 | 25 | 12 | 12 |
+| 0x87367F06 | 24 | 12 | 12 |
+| 0xD1588A4A (sticker packs) | 19 | 12 | 12 |
+| 0x6C5A65DF | 11 | 11 | 11 |
+| 0x6AE72F96 | 7 | 7 | 7 |
+| 0x33E73700, 0x1EEFFD13, 0x35C9AA66, 0x47B41CB8, 0x5DEC4268 | 1 each | 5 | 5 |
+
+- The 8 refused ones are all for 0x574AC2CD: `addVehiclePart` returned TRUE, but the slot kept its old part. Read the
+  slot back rather than trusting the result.
+- The single designs in `stickers.zmt` (8,322) are not parts: 40 of 40 were refused, and 20 of its 102 groups too. How
+  the game places one of those is **not known**. `stickerslotnames.zmt` lists 64 slots for them.
+- **Not known yet:** which area of the car each slot covers, and whether the stickers stay after a save and a reload.
+- Under VISE 0.9.7's ViceHook bridge, `worldGetAll` returned -1, and `VEHICLE::GET_CLOSEST_VEHICLE` called with
+  (position, radius, 0, flags) crashed the game. `spawnVehicle` works.
+
 ## Photo limit (32 per character)
 
 **Seen in the code:** the checks below. **Tested in game:** with checks 1-3 raised to 64 the game saves photos past 32
