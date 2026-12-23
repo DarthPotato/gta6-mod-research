@@ -67,11 +67,34 @@ The slots and parts are in `packs.rpf/packs/base/data/vehicles/vehicle_metadata.
 
 - The 8 refused ones are all for 0x574AC2CD: `addVehiclePart` returned TRUE, but the slot kept its old part. Read the
   slot back rather than trusting the result.
-- The single designs in `stickers.zmt` (8,322) are not parts: 40 of 40 were refused, and 20 of its 102 groups too. How
-  the game places one of those is **not known**. `stickerslotnames.zmt` lists 64 slots for them.
-- **Not known yet:** which area of the car each slot covers, and whether the stickers stay after a save and a reload.
+- The single designs in `stickers.zmt` (8,322) are not parts: 40 of 40 were refused, and 20 of its 102 groups too. They
+  are placed through a part that draws from a group: see the next section.
+- Slot hashes are joaat of plain names: 0xE9E16D84 `stickers_bumper_rear`, 0x574AC2CD `stickers_windscreen_rear`,
+  0xAE6293FD `stickers_windscreen_front`, 0xD1588A4A `stickerpack_override`.
+- Stickers put on this way also came off cleanly with ViceHook's `removeVehiclePart` (banshee and sultan).
+- **Not known yet:** whether the stickers stay after a save and a reload.
 - Under VISE 0.9.7's ViceHook bridge, `worldGetAll` returned -1, and `VEHICLE::GET_CLOSEST_VEHICLE` called with
   (position, radius, 0, flags) crashed the game. `spawnVehicle` works.
+
+### Rear bumper stickers, one design at a time
+
+**Tested in game** (2026-12-22, VODKA 0.9.0, banshee) unless marked otherwise.
+
+- 84 cars have `stickers_bumper_rear` parts, usually two each, in the car's own `vehicleinfo.zmt` (banshee: 0xE4B96D98 and
+  0x70C385AE). They are accepted like the parts above. Each shows a few small stickers, the same ones every time.
+- **From the files:** the part names a placement (type `_0x86CDF3DF`), which names a layout preset (`sticker_layout_presets.zmt`:
+  the spots on the bumper) and a group in `stickers.zmt` (almost always 0xC55DC900, 70 designs, or 0xF35124E6, 61).
+- **Choosing the design:** a group is a plain array of design hashes in memory. Overwrite it, put the part on, and the stickers
+  come from your list. The car keeps them after the array is put back (seen for about 30 seconds).
+- **Shape has to match.** A spot's `_0x041EBD1D` / `_0x9F8B8007` must equal a design's `_0x8DE4F2EC` / `_0x718A6BBB`, or the spot
+  stays empty. On the banshee's first part, (0,0) goes to the upper right, (1,1) to the lower right and (2,1) to the left side.
+- **Sticker packs change the group.** With a pack part also on (slot `stickerpack_override`), the bumper draws from the pack's own
+  group, and the same trick works there. Designs of other groups written into the bumper's or a pack's list did not show.
+- Memory layout, u32 each. Placement (48 bytes): name, 0, preset, layout, design, category, group, then a half float (0x3400 = the
+  file's `_0xA9EFF306`, 0.25). Spot (40 bytes): name, `_0x3C85972D`, then bytes `3, width class, height class, _0x80C88A97`.
+  Design (88 bytes): name, 0, the texture's 64-bit name, ...; its two shape classes are the bytes at offsets 59 and 60.
+- **Guess, not tested:** `_0xA9EFF306` is the chance that a spot is filled. It would explain why the banshee fills 3 of 8 spots,
+  and why the sultan's first part and the buffalo's first part showed nothing at all.
 
 ## Photo limit (32 per character)
 
