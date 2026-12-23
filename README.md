@@ -236,6 +236,61 @@ float at `+0x144` of each character's temperament object, clamped to [-100, +10]
   `COP` (0xA49E591C). Killing one submitted 0xB3D93F4F (-2.0, knocked out first) or 0x28F93EFB (-2.0). Killing a civilian gives
   0xB3D93F4F too, so the event alone doesn't tell a cop from anyone else: look at the victim's group.
 
+## Radio: song repeats, hidden stations, locked songs
+
+From a plugin idea we dropped (2026-12-23). **Seen in the code and files** unless marked otherwise; none of it was tried in the running game.
+
+### Why songs seem to repeat
+
+The shuffle works; the song lists are short. To choose the next song (0x141140970), the game takes a random one from the station's open
+lists and rejects it if it is:
+
+- queued already,
+- among the last `min(history, songs - 2)` songs played there, or
+- by an artist heard in the last N songs (station record +0x38; 6 on most stations, 5 on Circoloco).
+
+If nothing passes, it falls back on an old song from the history (0x14245F000). The history length is set per station and per kind of
+list (0x14133AF30 reads it from the station's record; 16 if it isn't given). Songs open from the start, and how many the station remembers:
+
+| Station | Songs | Remembers | | Station | Songs | Remembers |
+|---|---|---|---|---|---|---|
+| Flash FM | 73 | 64 | | Cocoteo FM | 28 | 23 |
+| Vice City FM | 69 | 60 | | Circoloco Records | 27 | 11 |
+| V-Rock | 54 | 43 | | Leonida Jazz Radio | 25 | 19 |
+| VCRR | 46 | 30 | | Radio La Ola | 25 | 22 |
+| Dirty South Classics | 39 | 25 | | Back Country Radio | 24 | 18 |
+| Honey FM | 36 | 30 | | Gloriana Blues Radio | 23 | 19 |
+| Emotion 98.3 | 34 | 25 | | The Chamber 106.6 | 21 | 18 |
+| Stockyard FM | 34 | 25 | | Thrillbilly Mud Club | 20 | 15 |
+| AfroBank FM | 31 | 28 | | Kaleidoscope FM | 18 | 14 |
+| | | | | Symphony FM | 14 | 10 |
+
+So a longer history would only help much on Circoloco, VCRR and Dirty South Classics.
+
+**Checked in 26 save files from one player:** the history is saved (entry 0x9EB34864: per station, one list for each kind; songs are
+0x2BE42A81). No station had a song twice in it, and the order looks close to random from save to save. Some lists that aren't songs do
+loop: one VCRR list (0x20E2BCB0) had the same 5 clips three times round in 16 plays. *Guess:* clips like these are what people hear
+repeating. We don't know what they are.
+
+### Hidden and locked stations
+
+- Radio manager: `*(base + 0xAB5CDF8)`. +0x40 station pointers, +0x840 how many, +0x964 how many are on the wheel, +0x978 set to 1 to have
+  the wheel rebuilt.
+- Station +0x360 is its record: a byte 0x10, then a u32 of flags at +1 with two bits a field (0 no, 1 yes, 2 not set), joaat of the name at +8.
+  Field 1 (bits 2-3) is locked, field 2 (bits 4-5) is hidden. The wheel shows the stations that are neither.
+- The game's own setters take (record, bool): locked 0x142460AB0, hidden 0x142460AF0. The zones that show a local station call them too.
+- Of the 24 named stations only Thrillbilly Mud Club is hidden (shown near the club) and only The Vault is locked. The Vault has a native,
+  `_UNLOCK_RADIO_STATION` 0xEE3CB3E2D33ED8E3. [Scorpion Radio Stations](https://vicemods6.com/mods/opensource/scorpion-radio-stations)
+  already puts both on the wheel.
+
+### Locked songs
+
+Each station has several track lists, and 94 lists (songs, talk, news) start locked. Natives, both with (station, list):
+`UNLOCK_RADIO_STATION_TRACK_LIST` 0x244BE52884A66C63 and `LOCK_RADIO_STATION_TRACK_LIST` 0x22D9B7EEC3D13712;
+`_IS_RADIO_STATION_TRACK_LIST_UNLOCKED` 0xF1FD815062F68265 reads it. Nearly all the locked song lists are named in the story's flow file
+(`story000.rpf/levels/americas/script_data.rpf/flow_core.zmt`), so they belong to story progress and unlocking them all early can spoil
+things. Seven V-Rock lists aren't in it: the script `gamemodes.story000` unlocks those, on checks we couldn't name.
+
 ## Jason's House (Chapter 1 safehouse)
 
 **Seen in the files.** Key Lento, interiors `KY35_HSE_1_GFA_BESPOKE` and `KY35_LOK_1_BESPOKE` (about -2351.6, -5522.8,
