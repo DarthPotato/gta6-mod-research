@@ -96,8 +96,9 @@ The slots and parts are in `packs.rpf/packs/base/data/vehicles/vehicle_metadata.
   30 x 120 for a long strip, 55 x 55 for a small square). Position: low = across (more negative is further right), high = up (bigger is higher).
   Moving and resizing both work on sultan and banshee. The outer spots can be round the corner: sultan's first spot is on the
   car's left side, by the rear wheel. The middle of the bumper is not the same number on every car.
-- **Changing the stickers on a car that has the part already:** take the part off, wait (0.25 s works) and put it on again. Off
-  and on in the same frame looked like no change. A car can have about 150 parts, so give `getVehicleParts` a big enough array.
+- **Changing the stickers on a car that has the part already:** take the part off, wait (0.25 s works; less is not
+  tested) and put it on again. With the part still on, adding it again changed nothing. A car can have about 150 parts, so give
+  `getVehicleParts` a big enough array.
 - **Hold the changes for 2 to 3 seconds.** The game reads these tables a moment after the part goes on. Putting the memory back
   after 0.4 s often gave the game's own stickers; after about 2.2 s the chosen ones stayed.
 - **Sticker packs change the group.** With a pack part also on (slot `stickerpack_override`), the bumper draws from the pack's own
