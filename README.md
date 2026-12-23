@@ -93,8 +93,10 @@ The slots and parts are in `packs.rpf/packs/base/data/vehicles/vehicle_metadata.
 - Memory layout, u32 each. Placement (48 bytes): name, 0, preset, layout, design, category, group, then a half float (0x3400 = the
   file's `_0xA9EFF306`, 0.25). Spot (40 bytes): name, `_0x3C85972D`, then bytes `3, width class, height class, _0x80C88A97`.
   Design (88 bytes): name, 0, the texture's 64-bit name, ...; its two shape classes are the bytes at offsets 59 and 60.
-- **Guess, not tested:** `_0xA9EFF306` is the chance that a spot is filled. It would explain why the banshee fills 3 of 8 spots,
-  and why the sultan's first part and the buffalo's first part showed nothing at all.
+- `_0xA9EFF306` looks like the chance that a spot stays **empty**. With 1.0 in memory all six parts tried (banshee, sultan,
+  buffalo, two each) showed no stickers. 0 is not tested yet.
+- Shape classes seem to index a table: 250 for the spots with 100 for the designs, in memory, crashed the game when the part
+  went on. The files use 0 to 4 for width and 0 to 3 for height.
 
 ## Photo limit (32 per character)
 
