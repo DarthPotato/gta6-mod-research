@@ -136,12 +136,23 @@ How to tell that a car in the world is *that* car of the player's, whatever was 
 Works under VISE's ViceHook bridge, where `worldGetAll` returns -1. Tested in game: 160 to 176 vehicles within 300 m, 0.6 ms.
 
 1. `CREATE_ITEMSET(TRUE)`
-2. `_GET_ENTITIES_NEAR_POINT` (0xF9ACE1E1A64A83B4): position, radius, itemset, type. 2 = vehicles. From the code, 1 should be peds
-   and 3 objects (not tried). It returns the count.
+2. `_GET_ENTITIES_NEAR_POINT` (0xF9ACE1E1A64A83B4): position, radius, itemset, type. 2 = vehicles. 1 = peds (tested
+   too: then `_GET_PED_FROM_INDEXED_ITEM`, 0xBF98232BC004EAAC). From the code, 3 should be objects (not tried). It returns the count.
 3. `GET_INDEXED_ITEM_IN_ITEMSET(index, itemset)`, then `_GET_VEHICLE_FROM_INDEXED_ITEM` (0xE8C8E64C1A873751) gives the handle.
 4. `DESTROY_ITEMSET`
 
 From its code, `GET_PED_NEARBY_VEHICLES` fills an array the scripts' garbage collector owns, so a plugin's own buffer won't do.
+
+### How big a car is
+
+**Tested in game** (2026-12-22). `GET_MODEL_DIMENSIONS` (0x2FAB58182347222A) wants the full 64-bit model key, which `GET_ENTITY_MODEL`
+(0x6DEF2C9A2589560C) returns when you read all 64 bits, and two 16-byte aligned vectors (it writes them with `vmovaps`). With the
+32-bit hash it wrote nothing. Example: the Reclaimer pickup gives x -1.10 to 1.10, y -3.29 to 2.24, z -0.93 to 0.93.
+
+### Asking for a real autosave
+
+**Tested in game** (2026-12-22). `0xC558FB942845F764` (no arguments) writes the story autosave (SARC0015) to disk.
+`_QUEUE_SAVEGAME_OPERATION(0)` returned 1 but no autosave file was written.
 
 ## Photo limit (32 per character)
 
@@ -220,6 +231,10 @@ float at `+0x144` of each character's temperament object, clamped to [-100, +10]
 - Two ways to exempt events: a data change (set those events' weights to 0 in the story tuning file, which applies to
   every case of that event), or a ViceHook detour at 0x14451CE00 that drops chosen events only for chosen victims (a
   witness who is reporting, a rider). *Plan, not built.*
+
+- **Cops, tested in game** (2026-12-22, VODKA 0.9.0): a spawned patrol cop (`s_m_x_bv_policeambient_00`) is in the relationship group
+  `COP` (0xA49E591C). Killing one submitted 0xB3D93F4F (-2.0, knocked out first) or 0x28F93EFB (-2.0). Killing a civilian gives
+  0xB3D93F4F too, so the event alone doesn't tell a cop from anyone else: look at the victim's group.
 
 ## Jason's House (Chapter 1 safehouse)
 
