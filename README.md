@@ -310,6 +310,27 @@ Each station has several track lists, and 94 lists (songs, talk, news) start loc
 (`story000.rpf/levels/americas/script_data.rpf/flow_core.zmt`), so they belong to story progress and unlocking them all early can spoil
 things. Seven V-Rock lists aren't in it: the script `gamemodes.story000` unlocks those, on checks we couldn't name.
 
+## What a native call costs a plugin
+
+**Measured in game** (2026-12-23, game 1.0.2.1, VODKA 0.9.0 and larp-more-better, one PC, 50 to 200 calls in a row).
+
+- **The price is set anew at each start of the game.** With ViceHook 0.31.0, every native took about the same, the trivial ones too:
+
+  | Start | One native |
+  |---|---|
+  | VODKA, six starts | 0.8 to 1.2, 2.0 to 2.5, 2.5 to 3.7, 3.3 to 4.3, 10.9 to 13.8, 20.7 to 28.4 us |
+  | larp-more-better | 2.3 to 3.4 us |
+  | VODKA with VISE 0.9.7's ViceHook bridge | 0.5 to 1.0 us |
+
+- **Why (from ViceHook's code, and measured in two of the starts):** before each native, `nativeLockHeld` looks up the thread's TLS block and
+  asks `VirtualQuery` whether it can be read. `VirtualQuery` sizes the whole region around the address, so the bigger that heap block, the
+  slower. 60 to 68 KB: 0.6 to 1.0 us of 0.8 to 1.2. 288 KB: 1.9 to 2.3 us of 1.9 to 2.5. That the slow starts had a much bigger block is likely, not measured.
+- **What it means for a plugin:** a loop over everyone nearby in one frame is fine in one session and a stutter in the next. Ours asked about
+  every loaded ped (about 290, three to four natives each) four times a second: 3 to 5 ms each time in fast sessions, 14 to 30 ms in slow ones.
+  Spread such work over frames and stop by **time** (0.1 ms a frame), not by a number of peds.
+- `getPluginTime` (ViceMenu's Mods page) shows it per plugin. Look at the highest frame as well as the average, and restart the game a few times.
+- `GetFileAttributesEx` and opening a file each frame or second also show up there. Ask rarely, and keep a log file open (shared for reading).
+
 ## Jason's House (Chapter 1 safehouse)
 
 **Seen in the files.** Key Lento, interiors `KY35_HSE_1_GFA_BESPOKE` and `KY35_LOK_1_BESPOKE` (about -2351.6, -5522.8,
