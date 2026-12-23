@@ -202,7 +202,7 @@ script that shows it, and the natives it calls just before.
 ## Criminal Profile (temperament)
 
 **Seen in the code and files** (traced with the help of OpenAI's Codex; the key parts checked again against the
-game); **not tested in game yet**. Builds on Kerosene's
+game); the parts marked so were **seen in game**. Builds on Kerosene's
 [temperament notes](https://github.com/ACDevkit/Kerosene/blob/main/research/temperament/NOTES.md): the score is a
 float at `+0x144` of each character's temperament object, clamped to [-100, +10], with tiers at -71 / -41 / -11
 (Psycho, Violent, Hardened, Professional), and natives to read and set it.
@@ -230,7 +230,14 @@ float at `+0x144` of each character's temperament object, clamped to [-100, +10]
   branch a knocked-out witness who is calling the police takes is not worked out yet.
 - Two ways to exempt events: a data change (set those events' weights to 0 in the story tuning file, which applies to
   every case of that event), or a ViceHook detour at 0x14451CE00 that drops chosen events only for chosen victims (a
-  witness who is reporting, a rider). *Plan, not built.*
+  witness who is reporting, a rider). The second one is built and works in game:
+  [fair-profile](https://github.com/DarthPotato/fair-profile).
+- **The partner gets a copy, seen in game** (2026-12-23, from a log of normal play): when Jason and Lucia are together, an event for one
+  is followed 0.04 to 0.16 s later by the same event for the other, through a second native: `0x4049F64BD9922282 (int character,
+  int event, float amount)` -> 0x14451CE40, which adds the given amount instead of the table's weight. Of 14 copies, 12 had the
+  first event's own weight, penalties (killing a cop, -2.0 for both) and rewards alike; two rewards were copied with 0. A mod that only watches the first native
+  misses these. Story scripts use the second native too. *Not known:* what decides that the two are together.
+- The amount added isn't always the weight: +0.25 also came out as +0.38, +1.0 as +1.5, and a copied -2.0 as -0.5. *Not known* why.
 
 - **Cops, tested in game** (2026-12-22, VODKA 0.9.0): a spawned patrol cop (`s_m_x_bv_policeambient_00`) is in the relationship group
   `COP` (0xA49E591C). Killing one submitted 0xB3D93F4F (-2.0, knocked out first) or 0x28F93EFB (-2.0). Killing a civilian gives
