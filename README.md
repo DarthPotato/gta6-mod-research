@@ -74,7 +74,7 @@ The slots and parts are in `packs.rpf/packs/base/data/vehicles/vehicle_metadata.
 - Stickers put on this way also came off cleanly with ViceHook's `removeVehiclePart` (banshee and sultan).
 - **Not known yet:** whether the stickers stay after a save and a reload.
 - Under VISE 0.9.7's ViceHook bridge, `worldGetAll` returned -1, and `VEHICLE::GET_CLOSEST_VEHICLE` called with
-  (position, radius, 0, flags) crashed the game. `spawnVehicle` works.
+  (position, radius, 0, flags) crashed the game. For a list that works there, see "Listing the cars nearby" below. `spawnVehicle` works.
 
 ### Rear bumper stickers, one design at a time
 
@@ -111,6 +111,37 @@ The slots and parts are in `packs.rpf/packs/base/data/vehicles/vehicle_metadata.
   each) showed no stickers. With 0 every spot was filled on five of them; buffalo's second part stayed blank (reason not known).
 - Shape classes seem to index a table: 250 for the spots with 100 for the designs, in memory, crashed the game when the part
   went on. The files use 0 to 4 for width and 0 to 3 for height.
+
+## Owned cars: the ID behind each one
+
+How to tell that a car in the world is *that* car of the player's, whatever was done to it since.
+
+- **In the save (from 10 saves):** entry `_0x7E56D644` leads to `_0x7A47CB05` / `_0x7E56D644` / `_0x74B31BE3`, an array with one record per
+  owned car. `_0x1B60404D` is a 32-bit ID: unique in every save, and the same car had the same ID in every save it was in (34
+  cars). `_0x08CCB621` holds the car itself as bytes: u32 at 38 = the number of parts, then the part hashes from 42 on.
+- **In the running game (tested in game, 2026-12-22, VODKA 0.9.0):** the scripts keep a record for an owned car that is in the
+  world, in their own memory. Relative to the car's 16-byte entity handle in that record: the ID is at **-76** and the model hash
+  at **+72**. Of 160 cars nearby only the owned one had its handle there, and the ID was the one from the save. It was the same
+  standing next to the car and sitting in it.
+- **Where that memory is:** 16 MB, base address in the pointer at game+0xABCE1E8 (read by the `sub rax, [rip+..]` at
+  game+0x4BEAAB5). It is a garbage-collected heap, so look the record up again, don't keep its address. Some pages of it aren't
+  committed. The handle is in there 10 to 20 times; the ID, the model and the handle together picked out one place.
+- **The handle doesn't last.** After going 1.5 km away and back, the same car had a new handle. Not looked at after that trip: the
+  ID record (it is what the save uses, so it should be the same).
+- Parts alone work as a fallback only: two random cars of a model shared 60 to 75 % of their parts, two owned ones 19 and 43 %.
+- **Not known:** when the record appears after a load, and whether cars that aren't registered ever get one.
+
+### Listing the cars nearby without `worldGetAll`
+
+Works under VISE's ViceHook bridge, where `worldGetAll` returns -1. Tested in game: 160 to 176 vehicles within 300 m, 0.6 ms.
+
+1. `CREATE_ITEMSET(TRUE)`
+2. `_GET_ENTITIES_NEAR_POINT` (0xF9ACE1E1A64A83B4): position, radius, itemset, type. 2 = vehicles. From the code, 1 should be peds
+   and 3 objects (not tried). It returns the count.
+3. `GET_INDEXED_ITEM_IN_ITEMSET(index, itemset)`, then `_GET_VEHICLE_FROM_INDEXED_ITEM` (0xE8C8E64C1A873751) gives the handle.
+4. `DESTROY_ITEMSET`
+
+From its code, `GET_PED_NEARBY_VEHICLES` fills an array the scripts' garbage collector owns, so a plugin's own buffer won't do.
 
 ## Photo limit (32 per character)
 
