@@ -88,13 +88,22 @@ The slots and parts are in `packs.rpf/packs/base/data/vehicles/vehicle_metadata.
   come from your list. The car keeps them after the array is put back (seen for about 30 seconds).
 - **Shape has to match.** A spot's `_0x041EBD1D` / `_0x9F8B8007` must equal a design's `_0x8DE4F2EC` / `_0x718A6BBB`, or the spot
   stays empty. On the banshee's first part, (0,0) goes to the upper right, (1,1) to the lower right and (2,1) to the left side.
+- **Any design in any spot:** the classes can be changed in memory too. Give each spot its own valid pair of classes, give the
+  design you want there the same pair, and that spot shows that design. Seen on sultan and buffalo, with four different strips at
+  once. On the banshee some spots stayed blank or showed the game's own stickers in some shots, most likely because the memory
+  was put back too early (see below).
+- **The picture is stretched to the spot**, so set the spot's size to suit the design. Size and position are the spot's fourth and
+  fifth u32, two half floats each. Size: low = repeats across, high = repeats up, so a bigger number is a smaller sticker (about
+  30 x 120 for a long strip, 55 x 55 for a small square). Position: low = across (more negative is further right), high = up.
+- **Hold the changes for 2 to 3 seconds.** The game reads these tables a moment after the part goes on. Putting the memory back
+  after 0.4 s often gave the game's own stickers; after about 2.2 s the chosen ones stayed.
 - **Sticker packs change the group.** With a pack part also on (slot `stickerpack_override`), the bumper draws from the pack's own
   group, and the same trick works there. Designs of other groups written into the bumper's or a pack's list did not show.
 - Memory layout, u32 each. Placement (48 bytes): name, 0, preset, layout, design, category, group, then a half float (0x3400 = the
   file's `_0xA9EFF306`, 0.25). Spot (40 bytes): name, `_0x3C85972D`, then bytes `3, width class, height class, _0x80C88A97`.
   Design (88 bytes): name, 0, the texture's 64-bit name, ...; its two shape classes are the bytes at offsets 59 and 60.
-- `_0xA9EFF306` looks like the chance that a spot stays **empty**. With 1.0 in memory all six parts tried (banshee, sultan,
-  buffalo, two each) showed no stickers. 0 is not tested yet.
+- `_0xA9EFF306` is the chance that a spot stays **empty**. With 1.0 in memory all six parts tried (banshee, sultan, buffalo, two
+  each) showed no stickers. With 0 every spot was filled on five of them; buffalo's second part stayed blank (reason not known).
 - Shape classes seem to index a table: 250 for the spots with 100 for the designs, in memory, crashed the game when the part
   went on. The files use 0 to 4 for width and 0 to 3 for height.
 
