@@ -126,8 +126,8 @@ How to tell that a car in the world is *that* car of the player's, whatever was 
 - **Where that memory is:** 16 MB, base address in the pointer at game+0xABCE1E8 (read by the `sub rax, [rip+..]` at
   game+0x4BEAAB5). It is a garbage-collected heap, so look the record up again, don't keep its address. Some pages of it aren't
   committed. The handle is in there 10 to 20 times; the ID, the model and the handle together picked out one place.
-- **The handle doesn't last.** After going 1.5 km away and back, the same car had a new handle. Not looked at after that trip: the
-  ID record (it is what the save uses, so it should be the same).
+- **The handle doesn't last.** After going 1.5 km away and back, the same car had a new handle, and the record had the same
+  ID with the new handle in it. While the player was away the record didn't have a live car's handle.
 - Parts alone work as a fallback only: two random cars of a model shared 60 to 75 % of their parts, two owned ones 19 and 43 %.
 - **Not known:** when the record appears after a load, and whether cars that aren't registered ever get one.
 
