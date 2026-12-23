@@ -181,8 +181,20 @@ From its code, `GET_PED_NEARBY_VEHICLES` fills an array the scripts' garbage col
   list with room for exactly 32 (`mov edx,20h` at 0x1428C0D66). Raised to 64, the gallery's storage bar counts to 64,
   but it still shows 32: the list only takes photos that are *loaded* (`0x1428BDF90`), and the game keeps loaded
   photos in a fixed table of **32 slots** (`0x1478CE560`, 12 bytes each; searched at `0x1428BF600`), used in over 160
-  places, much of it written out once per slot. **So the phone can't show more than 32 photos per character**; past
-  that, photos are saved on disk but can't be seen. **Tested in game.**
+  places, much of it written out once per slot. **So raising the checks alone
+  doesn't show more than 32 photos per character**; past that, photos are saved on disk but can't be seen. **Tested in game.**
+- **More than 32 works with a bigger table of your own** (2026-12-23, tested in game; this corrects the earlier "can't"):
+  - The table is only *searched and cleared* in unrolled code in four functions: find a slot (`0x142898DD0`), clear the keys
+    (`0x1428BE910`), release all (`0x1428BF280`) and reset (`0x1458207F0`). Replace those four with loops over a bigger table of your
+    own, and point the code that computes `slot + 12*i` at it (`0x142898DB0`, `0x142899410`, `0x1428BE1C0`, `0x1428BE2B0`, `0x1428BF5D0`,
+    `0x1428BF624`, `0x1428BF671`; the slot count byte is at `0x1428BF659`).
+  - One load request takes at most 32 rows (`0x1428BEF20`): send a longer list in batches of 32.
+  - The camera's limit, the gallery's list size, the storage bar and the 128-row list need the same treatment. The save block stays
+    128 rows, so the ordinary save keeps 32 per character and the full list of IDs has to be kept beside it (the plugin uses VISE's
+    data per save slot).
+  - Seen in game: 63 of 63 photos of one character loaded in the gallery, and 126 photos back from one save after a restart. 63 is the
+    plugin's own limit (126 pairs, 2 files each, below the 255 files where the game starts deleting unlisted ones).
+  - Source: https://github.com/DarthPotato/more-photos (`src/morephotos.cpp`, `src/expanded.inl`).
 - Raising checks 1-3 to 64 keeps both characters inside the 128-entry list; the list-full check stays.
 - **Albums instead:** with the game closed, swapping a character's rows in every save slot's list (rebuilt with the
   GTA VI save editor's core) and moving the matching file pairs in and out of `storage` (keeping the rest outside it:
