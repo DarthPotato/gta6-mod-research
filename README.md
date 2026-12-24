@@ -31,6 +31,27 @@ The codes are **not** text labels themselves, and none of them is in the usual n
 the raw code shows nothing. Named with the road's text key, a marker shows the street name on the pause map (ViceHook
 `mapMarkerName(id, joaat(text key))`). The same file has `<LocationNames>`, `<InteriorNames>` and `<RiverNames>`.
 
+The native also gives codes that no list names, on land too: `CustomEntity19_2217` near -1300, -500 and `CustomEntity19_2245` near
+-1500, -300. A mod that prints unknown codes shows them as hex, so treat them as "no street". (Seen in game, 2026-12-24.)
+
+**Rivers, lakes, bays and the ocean** (2026-12-24, tested in game). The street native never gives them: on open water both codes are 0,
+near a road you get the road. Their outlines are in a layer of the game's own map:
+`levels.rpf/levels/americas/gameshapes/americascommon.rpf/americascommon/map_regions_97_water/all.zmt` (`vicerpf convert` makes XML of it).
+
+- 66 shapes in the array `_0x2FEEA5D2`. Each has its outline in `_0xAB0B13D9` / `_0x6120CADE` (x, y in metres; `_0x34C0A703` is the same area cut into
+  convex parts) and, in `_0x183B01C0`, `_0x9FEAE987`: the joaat of the water's key in `<RiverNames>`, whose value is the text key.
+- 64 lead to a key that way. 0x0D808394 (`CustomEntity19_3220`) is Catalan Bay: the game's own label says so there. One with code 0, beside Peregrine Pass, is
+  probably Peregrine Bay (`REGION_PEREGRINEBAY_NAME` has no other shape); the game only shows "Shoeless Keys" there.
+- Checked by swimming in 49 of the 66: the right name each time. In the five we have pictures of, the game's own label (blue, bottom left) said the same.
+- The shapes are rough and reach onto land, so check that the player is in the water (`IS_ENTITY_IN_WATER`, or of their boat) before you use one.
+- The layers `map_regions_10_states`, `20_counties`, `30_districts`, `40_city_town_rural`, `50_neighborhoods` and `90_subneighborhoods` beside it are built the
+  same way. Their codes lead to `<LocationNames>` for the state, all 5 counties and 46 of 52 towns, but only for 26 of 182 neighbourhoods and
+  2 of 837 sub-neighbourhoods; where the other names are isn't known yet.
+- `VEHICLE::IS_THIS_MODEL_A_BOAT` (0xA48BC4EA86630383) with the whole 64-bit key of `ENTITY::GET_ENTITY_MODEL`: yes for `dinghy`, `seashark`, `squalo` and `marquis`,
+  no for an e-bike. Don't cut the key to 32 bits.
+- `VEHICLE::GET_CLOSEST_VEHICLE` (0xC9BAE7E4AD0BA2FC) with flags 71 doesn't find boats, with 12294 it does. VISE's `spawnVehicle` (0.9.8, 0.9.9) seems to look with 71:
+  for a boat it returns FALSE, but the boat is there.
+
 There is no native that turns a text label into text, so a plugin that draws the name itself needs a table; ours is
 built from the player's own game files (`streetnames/tools/make_table.py`: the `.meta` above plus
 `vicerpf lang export`).
