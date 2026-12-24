@@ -109,6 +109,9 @@ The slots and parts are in `packs.rpf/packs/base/data/vehicles/vehicle_metadata.
   Eight of the 165 placements we looked at have another chance than 0.25.
 - `_0xA9EFF306` is the chance that a spot stays **empty**. With 1.0 in memory all six parts tried (banshee, sultan, buffalo, two
   each) showed no stickers. With 0 every spot was filled on five of them; buffalo's second part stayed blank (reason not known).
+- **The tables move while the game runs** (seen in game, 2026-12-24, VODKA 0.9.2: found once, somewhere else a little later in the same
+  session, all 422 found again by a second search). An address found at the start of a session can't be kept: before each write, check that
+  the game's own values are still there, and search again if they aren't.
 - Shape classes seem to index a table: 250 for the spots with 100 for the designs, in memory, crashed the game when the part
   went on. The files use 0 to 4 for width and 0 to 3 for height.
 
@@ -330,6 +333,20 @@ things. Seven V-Rock lists aren't in it: the script `gamemodes.story000` unlocks
   Spread such work over frames and stop by **time** (0.1 ms a frame), not by a number of peds.
 - `getPluginTime` (ViceMenu's Mods page) shows it per plugin. Look at the highest frame as well as the average, and restart the game a few times.
 - `GetFileAttributesEx` and opening a file each frame or second also show up there. Ask rarely, and keep a log file open (shared for reading).
+
+## When a plugin is reloaded or unloaded (VISE 0.9.9)
+
+From VISE's source, and seen in game (2026-12-24, VODKA 0.9.2) where it says so.
+
+- **VISE's ViceHook bridge reloads plugins on a thread of its own while the game goes on.** It refuses natives in the unload handler and frees
+  the DLL right after. ViceHook itself runs the handlers on the script thread. A plugin with a hook in the game's code must make sure
+  that no thread is inside the hook, or about to be, before the handler returns.
+- **Writing a hook's bytes back in one go isn't safe while other threads run the code** (an offline test crashed on it). What held: write a jump to itself
+  (`EB FE`) at the door, wait a moment, write the rest, then the door.
+- **A worker thread that keeps the DLL loaded blocks the reload** (seen in game). While it holds a module reference, `LoadLibrary` gives the old
+  copy back, `DllMain` doesn't run again and the new copy never starts. Stop the thread and wait for it in the unload handler, not in `DllMain`.
+- **Kerosene looks once a second whether an addon's DLL is still there** and calls its tick until then (seen in game: an access violation, which
+  Kerosene caught). Take it back in the unload handler: `register_tick(ctx, nullptr, nullptr)`.
 
 ## Jason's House (Chapter 1 safehouse)
 
