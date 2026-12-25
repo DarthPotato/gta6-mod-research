@@ -56,6 +56,32 @@ There is no native that turns a text label into text, so a plugin that draws the
 built from the player's own game files (`streetnames/tools/make_table.py`: the `.meta` above plus
 `vicerpf lang export`).
 
+## Non-lethal ammo
+
+**Seen in the files** (2026-12-25), not tested in game by us. The ammo that "Bird in the Hand" hands out is probably these three ordinary ammo items, each with its own
+name and its own limit in the item catalog (`catalog_sp`):
+
+| Item | Code | Game's name | Most you can carry | Guns that list it |
+|---|---|---|---|---|
+| `ammo_pistol_rubber` | 0xC2A7045A | Rubber Pistol Ammo | 100 | Klose K17, Girardi ES9, Scorpio Nipper .38 |
+| `ammo_rifle_rubber` | 0x30240037 | Rubber Assault Rifle Ammo | 300 | Duke 556 |
+| `ammo_sniper_non_lethal` | 0x8328416B | Sniper Rifle Non-Lethal Ammo | 80 | Laird 350 |
+
+- The guns are the ones whose `weaponinfo.zmt` (`packs.rpf/packs/base/data/weapons/weapon_metadata.rpf/<weapon>/`) has a second ammo block with that code. No other
+  gun in that archive lists any of the three. These five need no change to the weapon data.
+- There is a fourth, `ammo_shotgun_bag` (0x3DF292D0, bean bags by its name): the second ammo block of the pump-action shotgun (Fortune & Son Moreland 850), and in the catalog, but the
+  game's text has no name for it.
+- Ammo box models exist for pistol, assault rifle and shotgun (`prop_am_pu_ammo_box_*_nonleth_01a`), and `data.rpf/data/ai/entityinteractiondata.zmt` has pickup
+  entries for those three. The sniper ammo has neither.
+- `ammunation_menu_scenes.zmt` (`parseddata_final.rpf`) has an entry for the rubber pistol ammo right after the normal pistol ammo. *Guess:* it was once meant to
+  be sold at Ammu-Nation. The rifle and sniper items have none.
+- The text tables hold "Load Non-Lethal Ammo" (0x43E45B70) and "Load Lethal Ammo" (0x8F2BF1FE).
+- None of the three codes is in the scripts `coastguardraid` or `coastguardstealhelis`, so the ammo gets to the player some other way. *Guess:* through a separate
+  mission inventory, which would also explain why it's gone afterwards.
+- The mission's own dialogue says that enough hits can still kill.
+
+Mods by others: "Rubber Ammo" (fakenatty, for Kerosene) brings these rounds to freeroam; "Rubber Bullets - Travmat" (Ivan Larin, for VISE) adds two rubber-bullet guns of its own.
+
 ## Car stickers
 
 **Tested in game** (2026-12-22, VODKA 0.9.0-rc.1, on three spawned cars: banshee, buffalo, sultan). The mod shop's
