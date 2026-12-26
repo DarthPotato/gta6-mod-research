@@ -183,7 +183,12 @@ How to tell that a car in the world is *that* car of the player's, whatever was 
 
 ### Listing the cars nearby without `worldGetAll`
 
-Works under VISE's ViceHook bridge, where `worldGetAll` returns -1. Tested in game: 160 to 176 vehicles within 300 m, 0.6 ms.
+Works under VISE's ViceHook bridge, where `worldGetAll` returned -1 up to 0.9.x. Tested in game: 160 to 176 vehicles within 300 m, 0.6 ms.
+
+**VISE 1.0.0 has `worldGetAll`, but don't call it often** (tested in game 2026-12-25, VODKA 0.9.2, people list): one call took 21 ms right after
+loading, and 100 to 120 ms on average with about 140 people around. Four calls a second took the game from about 20 to 12 frames a second. Under
+ViceHook 0.34.0 one call took 1.6 ms. The itemset way took 0.05 ms for the same kind of list in VISE 1.0.0. A plugin that tests for -1 and
+otherwise uses `worldGetAll` gets slow with this update.
 
 1. `CREATE_ITEMSET(TRUE)`
 2. `_GET_ENTITIES_NEAR_POINT` (0xF9ACE1E1A64A83B4): position, radius, itemset, type. 2 = vehicles. 1 = peds (tested
@@ -382,6 +387,9 @@ things. Seven V-Rock lists aren't in it: the script `gamemodes.story000` unlocks
 - `GetFileAttributesEx` and opening a file each frame or second also show up there. Ask rarely, and keep a log file open (shared for reading).
 
 ## When a plugin is reloaded or unloaded (VISE 0.9.9)
+
+**VISE 1.0.0 changed this:** its notes say the unload handlers run on the script thread now, with natives allowed. The points below are for older
+versions, and a plugin that also has to work there still needs them. Three plugins with hooks and open menus came through a reload on 1.0.0.
 
 From VISE's source, and seen in game (2026-12-24, VODKA 0.9.2) where it says so.
 
