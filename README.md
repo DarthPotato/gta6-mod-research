@@ -187,7 +187,7 @@ Works under VISE's ViceHook bridge, where `worldGetAll` returned -1 up to 0.9.x.
 
 **VISE 1.0.0 has `worldGetAll`, but don't call it often** (tested in game 2026-12-25, VODKA 0.9.2, people list): one call took 21 ms right after
 loading, and 100 to 120 ms on average with about 140 people around. Four calls a second took the game from about 20 to 12 frames a second. Under
-ViceHook 0.34.0 one call took 1.6 ms. The itemset way took 0.05 ms for the same kind of list in VISE 1.0.0. A plugin that tests for -1 and
+ViceHook 0.34.0 one call took 1.6 ms. The itemset way took under 0.05 ms in VISE 1.0.0, with 18 people within 150 m. A plugin that tests for -1 and
 otherwise uses `worldGetAll` gets slow with this update.
 
 1. `CREATE_ITEMSET(TRUE)`
